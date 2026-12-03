@@ -39,7 +39,7 @@ use UniFi_API\Exceptions\UnifiApiException;
 class Client
 {
     /** Constants. */
-    const CLASS_VERSION        = '2.4.2';
+    const CLASS_VERSION        = '2.4.3';
     const CURL_METHODS_ALLOWED = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
     const DEFAULT_CURL_METHOD  = 'GET';
 
@@ -125,6 +125,10 @@ class Client
         if (!extension_loaded('curl')) {
             throw new CurlExtensionNotLoadedException();
         }
+
+        /** A null site or version means the default value. */
+        $site    = $site ?? 'default';
+        $version = $version ?? '8.0.28';
 
         $this->check_base_url($baseurl);
         $this->check_site($site);
@@ -824,7 +828,11 @@ class Client
         $end     = empty($end) ? time() * 1000 : $end;
         $start   = empty($start) ? $end - (12 * 3600 * 1000) : $start;
         $attribs = empty($attribs) ? ['time', 'rx_bytes', 'tx_bytes'] : array_merge(['time'], $attribs);
-        $payload = ['attrs' => $attribs, 'start' => $start, 'end' => $end, 'mac' => strtolower($mac)];
+        $payload = ['attrs' => $attribs, 'start' => $start, 'end' => $end];
+
+        if (!empty($mac)) {
+            $payload['mac'] = strtolower($mac);
+        }
 
         return $this->fetch_results('/api/s/' . $this->site . '/stat/report/5minutes.user', $payload);
     }
@@ -5258,7 +5266,7 @@ class Client
                         error_log(__FUNCTION__ . ': re-logged in, calling exec_curl again');
                     }
 
-                    return $this->exec_curl($path, $payload);
+                    return $this->exec_curl($path, $payload, $prefix_path);
                 }
 
                 throw new LoginFailedException('Cookie/Token has expired and re-login failed.', $http_code);
