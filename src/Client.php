@@ -39,7 +39,7 @@ use UniFi_API\Exceptions\UnifiApiException;
 class Client
 {
     /** Constants. */
-    const CLASS_VERSION        = '2.4.1';
+    const CLASS_VERSION        = '2.4.2';
     const CURL_METHODS_ALLOWED = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'];
     const DEFAULT_CURL_METHOD  = 'GET';
 
@@ -4793,6 +4793,14 @@ class Client
                     }
 
                     throw new ControllerErrorException('Error code: ' . $response->errorCode . ', message: ' . $this->last_error_message, $response->errorCode, $response);
+                }
+
+                /**
+                 * A boolean result was requested: v2 endpoints answer a successful DELETE with an empty body, which
+                 * decodes to null and must not be returned from fetch_results_boolean().
+                 */
+                if ($boolean) {
+                    return true;
                 }
 
                 return $response;
