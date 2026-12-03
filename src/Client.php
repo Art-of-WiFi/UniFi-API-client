@@ -208,6 +208,9 @@ class Client
             throw new CurlGeneralErrorException(curl_error($ch), $http_code, curl_getinfo($ch));
         }
 
+        /** Keep the response code of the controller type check, to report it if the login fails. */
+        $probe_http_code = $http_code;
+
         /** Prepare the actual login. */
         $curl_options = [
             CURLOPT_POST       => true,
@@ -258,7 +261,18 @@ class Client
             return $this->is_logged_in = true;
         }
 
-        throw new LoginFailedException('HTTP response: ' . $http_code, $http_code);
+        /**
+         * Say which login endpoint was used and why, so that a 404 (no login endpoint at this URL) can be told apart
+         * from rejected credentials. The message keeps its "HTTP response: <code>" prefix for consuming code.
+         */
+        $login_path = $probe_http_code === 200 ? '/api/auth/login' : '/api/login';
+        $detected   = $probe_http_code === 200 ? 'a UniFi OS console' : 'a classic controller';
+
+        throw new LoginFailedException(
+            'HTTP response: ' . $http_code . ' (POST ' . $login_path . '; GET / returned ' . $probe_http_code
+            . ', so treated as ' . $detected . ')',
+            $http_code
+        );
     }
 
     /**
